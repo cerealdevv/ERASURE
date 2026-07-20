@@ -1,0 +1,9 @@
+[package]
+name = "ERASURE"
+version = "1.0.0"
+edition = "2024"
+
+[dependencies]
+argon2 = "0.5.3"
+chrono = "0.4.45"
+pgp = "0.20.0"
