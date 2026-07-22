@@ -1,5 +1,15 @@
 use std::io::{self, Write};
 use chrono::{Local, Timelike};
+use rpassword::prompt_password;
+use argon2::{
+    password_hash::{
+        rand_core::OsRng,
+        PasswordHash, PasswordHasher, SaltString,
+    },
+    Argon2,
+};
+use chacha20poly1305::{XChaCha20Poly1305, Key, XNonce};
+use chacha20poly1305::aead::{Aead, KeyInit, Generate};
 
 fn main() {
     let mut username_in = String::new();
@@ -10,7 +20,8 @@ fn main() {
     io::stdin()
         .read_line(&mut username_in)
         .expect("\u{001B}[31m[ ERASURE ] failed to read line\u{001B}[0m");
-    let username = username_in.trim();
+    let mut username = username_in.trim();
+    let usernamelet = username_in.trim();
     print!("\u{001B}[0mplease enter a hostname: \u{001B}[95m");
     io::stdout().flush().unwrap();
     io::stdin()
@@ -29,6 +40,7 @@ fn main() {
         "good night" => "...",
         _ => "!"
     };
+    let mut root = 0;
     println!("\n\u{001B}[0m{}, \u{001B}[96m{}\u{001B}[0m@\u{001B}[95m{}\u{001B}[0m{}", greeting, username, hostname, suffix);
     loop {
         let mut cmd_in = String::new();
@@ -39,7 +51,16 @@ fn main() {
             .expect("\u{001B}[31m[ ERASURE ] failed to read line\u{001B}[0m");
         let cmd = cmd_in.trim();
         if cmd == "exit" {
-            break;
+            if root == 1 {
+                username = usernamelet;
+                root = 0;
+            }
+            else {
+                break;
+            }
+        } else if cmd == "su" {
+            username = "root";
+            root = 1;
         } else if cmd == "clear" {
             print!("\x1B[2J\x1B[1;1H");
             io::stdout().flush();
@@ -52,7 +73,25 @@ fn main() {
                 .expect("\u{001B}[31m[ ERASURE ] failed to read line\u{001B}[0m");
             let ip = ip_in.trim();
             println!("\u{001B}[0mconnecting to \u{001B}[95m{}\u{001B}[0m...", ip);
-            println!("\u{001B}[31m[ ERASURE ] connections are not yet supported.\u{001B}[0m");
+            println!("\u{001B}[31m[ ERASURE ] connections are not yet supported.\n\u{001B}[0m");
+            let passphrase = prompt_password("please enter the \u{001B}[32mpassphrase\u{001B}[0m for this chat: ").unwrap();
+            let salt = SaltString::generate(&mut OsRng);
+            let hash = Argon2::default()
+                .hash_password(passphrase.as_bytes(), &salt)
+                .expect("\u{001B}[31m[ ERASURE ] failed to hash passphrase\u{001B}[0m")
+                .serialize()
+                .to_string();
+            let passphrase = String::new();
+            println!("successfully hashed \u{001B}[32mpassphrase\u{001B}[0m");
+            let key_bytes = &hash.as_bytes()[0..32];
+            let key = Key::from_slice(key_bytes);
+            let cipher = XChaCha20Poly1305::new(key);
+            let nonce = XNonce::generate();
+            println!("\u{001B}[31m[ ERASURE ] pgp is not yet supported.\n[ ERASURE ] using mock pgp for PoC\n\u{001B}[0m");
+            let pgp = b"this is an example key";
+            let epgp = cipher.encrypt(&nonce, pgp.as_ref())
+                .expect("\u{001B}[31m[ ERASURE ] failed to encrypt pgp\u{001B}[0m");
+            println!("successfully encrypted pgp key");
         }
     }
 }
