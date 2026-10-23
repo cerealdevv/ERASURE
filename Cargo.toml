@@ -3,9 +3,16 @@ name = "ERASURE"
 version = "1.0.0"
 edition = "2024"
 
+[[bin]]
+name="erasure"
+path="src/main.rs"
+
 [dependencies]
 argon2 = "0.5.3"
 chacha20poly1305 = "0.11.0"
 chrono = "0.4.45"
 pgp = "0.20.0"
+rand = "0.8"
 rpassword = "7.5.4"
+smallvec = "1"
+zeroize = "1.9.1"
